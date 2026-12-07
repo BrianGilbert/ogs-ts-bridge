@@ -214,6 +214,7 @@ public sealed class OgsSession : IDisposable
     {
         LockCheck("AddChannel");
         var h = NewChannel(boolean: false);
+        _alwaysSend[h.Id] = IsForceOrVibration(name);
         var descriptor = new Schema.ChannelDescriptor
         {
             Id = (ushort)h.Id,
@@ -235,6 +236,7 @@ public sealed class OgsSession : IDisposable
     {
         LockCheck("AddBooleanChannel");
         var h = NewChannel(boolean: true);
+        _alwaysSend[h.Id] = IsForceOrVibration(name);
         _descriptors.Add(new Schema.ChannelDescriptor
         {
             Id = (ushort)h.Id,
@@ -345,6 +347,10 @@ public sealed class OgsSession : IDisposable
         _pointDescriptors.Add(descriptor);
         return descriptor;
     }
+
+    static bool IsForceOrVibration(string name) =>
+        name.StartsWith("haptics.", StringComparison.Ordinal) ||
+        (name.StartsWith("ffb.", StringComparison.Ordinal) && !name.EndsWith(".travel", StringComparison.Ordinal));
 
     OgsChannel NewChannel(bool boolean)
     {

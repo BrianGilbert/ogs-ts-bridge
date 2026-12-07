@@ -23,7 +23,8 @@
   a type-label or location change once discovery has gone out. Sources
   with large channel sets still call `SendChangedChannelsOnly`, to keep
   ticks small. Wheel-level data rides `WheelState` drive points, not flat
-  channels.
+  channels. `haptics.*` and `ffb.*` channels (except `.travel`) ride every
+  tick in either mode; `OgsSession` marks them by name.
 - Channel names follow the standard's Common Channels Annex where
   ratified, then its per-game sender reference (`reference-*.md`) where
   one exists; anything else gets a game-prefixed name.

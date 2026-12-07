@@ -144,6 +144,32 @@ public class SessionPagingTests
         Assert.Equal(299f, values[(ushort)rig.Channels[299].Id]);
     }
 
+    [Theory]
+    [InlineData("haptics.stallBuffet.amplitude", false, true)]
+    [InlineData("ffb.steering.torque", false, true)]
+    [InlineData("ffb.pitch.gameDriven", true, true)]
+    [InlineData("ffb.pitch.travel", false, false)]
+    [InlineData("engine.rpm", false, false)]
+    public void Force_And_Vibration_Ride_Every_Tick_When_Unchanged(string name, bool isBoolean, bool everyTick)
+    {
+        var rig = new Rig(300);
+        var channel = isBoolean ? rig.Session.AddBooleanChannel(name) : rig.Session.AddChannel(name, "");
+        for (int i = 0; i < 300; i++) rig.Session.SetChannel(rig.Channels[i], i);
+        if (isBoolean) rig.Session.SetChannel(channel, true);
+        else rig.Session.SetChannel(channel, 1.0);
+        rig.Session.Start(0.0);
+        rig.Session.Tick(0.01);
+
+        int sends = 0, ticks = 0;
+        for (double t = 0.02; t < 0.2; t += 1.0 / 60, ticks++)
+        {
+            rig.Clear();
+            rig.Session.Tick(t);
+            if (SentFrames.TickValues(SentFrames.Tick(rig.Sent)).Any(v => v.Id == (ushort)channel.Id)) sends++;
+        }
+        Assert.Equal(everyTick, sends == ticks);
+    }
+
     [Fact]
     public void Bounded_Refresh_Resends_Every_Value_Within_The_Interval()
     {
