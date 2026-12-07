@@ -145,7 +145,7 @@ public sealed class FalconBmsSource : ILegacySource, ISharedMemoryGather
         (Iv + 12, K.Bool8, "weapon.fire", "", "Gun firing", 1), (Iv + 13, K.Bool8, "falcon.iv.endFlight", "", "Ending the flight", 1),
         (Iv + 14, K.Bool8, "falcon.iv.ejecting", "", "Ejected", 1), (Iv + 15, K.Bool8, "falcon.iv.in3D", "", "In 3D", 1),
         (Iv + 17, K.Bool8, "falcon.iv.frozen", "", "Sim frozen", 1), (Iv + 18, K.Bool8, "falcon.iv.overG", "", "G limit exceeded", 1),
-        (Iv + 19, K.Bool8, "falcon.iv.onGround", "", "On the ground", 1), (Iv + 20, K.Bool8, "falcon.iv.exitGame", "", "Exited Falcon", 1),
+        (Iv + 19, K.Bool8, "vehicle.onGround", "", "On the ground", 1), (Iv + 20, K.Bool8, "falcon.iv.exitGame", "", "Exited Falcon", 1),
         (Iv + 24, K.F32, "falcon.iv.gforce", "", "G force felt", 1),
         (Iv + 28, K.F32, "falcon.iv.eye.x", "", "Eye position X (as sent)", 1), (Iv + 32, K.F32, "falcon.iv.eye.y", "", "Eye position Y (as sent)", 1),
         (Iv + 36, K.F32, "falcon.iv.eye.z", "", "Eye position Z (as sent)", 1), (Iv + 40, K.I32, "falcon.iv.lastDamage", "", "Last damage direction 1..8", 1),

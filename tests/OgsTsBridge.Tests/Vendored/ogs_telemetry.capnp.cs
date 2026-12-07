@@ -902,6 +902,8 @@ namespace CapnpGen
             Channels = reader.Channels?.ToReadOnlyList(_ => CapnpSerializable.Create<CapnpGen.ChannelDescriptor>(_));
             Values = reader.Values?.ToReadOnlyList(_ => CapnpSerializable.Create<CapnpGen.ChannelValue>(_));
             Texts = reader.Texts?.ToReadOnlyList(_ => CapnpSerializable.Create<CapnpGen.TextValue>(_));
+            OrientationUnmeasured = reader.OrientationUnmeasured;
+            PositionUnmeasured = reader.PositionUnmeasured;
             applyDefaults();
         }
 
@@ -918,6 +920,8 @@ namespace CapnpGen
             writer.Channels.Init(Channels, (_s1, _v1) => _v1?.serialize(_s1));
             writer.Values.Init(Values, (_s1, _v1) => _v1?.serialize(_s1));
             writer.Texts.Init(Texts, (_s1, _v1) => _v1?.serialize(_s1));
+            writer.OrientationUnmeasured = OrientationUnmeasured;
+            writer.PositionUnmeasured = PositionUnmeasured;
         }
 
         void ICapnpSerializable.Serialize(SerializerState arg_)
@@ -995,6 +999,18 @@ namespace CapnpGen
             set;
         }
 
+        public bool OrientationUnmeasured
+        {
+            get;
+            set;
+        }
+
+        public bool PositionUnmeasured
+        {
+            get;
+            set;
+        }
+
         public struct READER
         {
             readonly DeserializerState ctx;
@@ -1017,6 +1033,8 @@ namespace CapnpGen
             public IReadOnlyList<CapnpGen.ChannelDescriptor.READER> Channels => ctx.ReadList(6).Cast(CapnpGen.ChannelDescriptor.READER.create);
             public IReadOnlyList<CapnpGen.ChannelValue.READER> Values => ctx.ReadList(7).Cast(CapnpGen.ChannelValue.READER.create);
             public IReadOnlyList<CapnpGen.TextValue.READER> Texts => ctx.ReadList(8).Cast(CapnpGen.TextValue.READER.create);
+            public bool OrientationUnmeasured => ctx.ReadDataBool(17UL, false);
+            public bool PositionUnmeasured => ctx.ReadDataBool(18UL, false);
         }
 
         public class WRITER : SerializerState
@@ -1090,6 +1108,18 @@ namespace CapnpGen
             {
                 get => BuildPointer<ListOfStructsSerializer<CapnpGen.TextValue.WRITER>>(8);
                 set => Link(8, value);
+            }
+
+            public bool OrientationUnmeasured
+            {
+                get => this.ReadDataBool(17UL, false);
+                set => this.WriteData(17UL, value, false);
+            }
+
+            public bool PositionUnmeasured
+            {
+                get => this.ReadDataBool(18UL, false);
+                set => this.WriteData(18UL, value, false);
             }
         }
     }

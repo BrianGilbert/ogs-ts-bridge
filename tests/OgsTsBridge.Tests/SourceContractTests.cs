@@ -45,6 +45,64 @@ public class SourceContractTests
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
 
+    static readonly string[] StandardUnits =
+    {
+        "m", "m/s", "m/s2", "rad", "rad/s", "rad/s2", "s", "Hz", "kg", "kg/s", "kg*m2",
+        "m3", "m3/s", "N", "Nm", "Ns", "Pa", "J", "W", "V", "A", "degC", "rpm", "",
+    };
+
+    static System.Collections.Generic.IEnumerable<(string Source, string Name, string Unit)> DeclaredChannels()
+    {
+        foreach (var source in SourceRegistry.All())
+        {
+            var (capture, session) = SourceTestKit.Start(source);
+            using (session)
+                foreach (var channel in SentFrames.Channels(capture.Sent).ToList())
+                    yield return (source.Id, channel.Name, channel.Unit);
+        }
+    }
+
+    [Fact]
+    public void EveryDeclaredUnitIsInTheStandard()
+    {
+        var wrong = DeclaredChannels().Where(c => !StandardUnits.Contains(c.Unit))
+            .Select(c => $"{c.Source}: {c.Name} [{c.Unit}]").ToList();
+        Assert.True(wrong.Count == 0, string.Join("; ", wrong));
+    }
+
+    [Fact]
+    public void RepeatedPartsCountFromOne()
+    {
+        var wrong = DeclaredChannels().Where(c => c.Name.Contains("[0]"))
+            .Select(c => $"{c.Source}: {c.Name}").ToList();
+        Assert.True(wrong.Count == 0, string.Join("; ", wrong));
+    }
+
+    [Fact]
+    public void PositionIsDeclaredUnmeasuredUntilASourceSendsOne()
+    {
+        var capture = new SourceTestKit.Capture();
+        using var session = capture.MakeSession("pose");
+        session.DeclareObject("car", Ogs.Telemetry.Schema.ObjectType.Vehicle);
+        var now = SourceTestKit.Now();
+        session.Start(now);
+
+        session.SetPose(null, System.Numerics.Quaternion.Identity);
+        session.Tick(now + 0.01);
+        Assert.True(capture.Discovery().Objects[0].PositionUnmeasured);
+
+        var before = session.Generation;
+        session.SetPose(System.Numerics.Vector3.One, System.Numerics.Quaternion.Identity);
+        session.Tick(now + 0.02);
+        Assert.False(capture.Discovery().Objects[0].PositionUnmeasured);
+        Assert.Equal(before + 1, session.Generation);
+
+        session.SetPose(null, System.Numerics.Quaternion.Identity);
+        session.Tick(now + 0.03);
+        Assert.False(capture.Discovery().Objects[0].PositionUnmeasured);
+        Assert.Equal(before + 1, session.Generation);
+    }
+
     /// <summary>The GUI dropdown is game-per-item; display names must be
     /// unique so type-ahead resolves to exactly one game.</summary>
     [Fact]

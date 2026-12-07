@@ -198,8 +198,8 @@ public sealed class DcsSource : ILegacySource, IGamePatcher
             new("session.missionStartTime", "s", "Mission start time", "c(LoGetMissionStartTime)"),
 
             // engines
-            new("dcs.engine.rpmLeft", "%", "Left engine rpm, percent", "g(eng,'RPM','left')"),
-            new("dcs.engine.rpmRight", "%", "Right engine rpm, percent", "g(eng,'RPM','right')"),
+            new("dcs.engine.rpmLeft", "", "Left engine rpm, 1 = 100 %", "g(eng,'RPM','left')", 0.01),
+            new("dcs.engine.rpmRight", "", "Right engine rpm, 1 = 100 %", "g(eng,'RPM','right')", 0.01),
             new("dcs.engine.tempLeft", "degC", "Left engine temperature", "g(eng,'Temperature','left')"),
             new("dcs.engine.tempRight", "degC", "Right engine temperature", "g(eng,'Temperature','right')"),
             new("dcs.engine.hydraulicLeft", "", "Left hydraulic pressure (game units)", "g(eng,'HydraulicPressure','left')"),
@@ -215,8 +215,8 @@ public sealed class DcsSource : ILegacySource, IGamePatcher
             new("dcs.gear.rodLeft", "", "Left main strut rod", "g(mech,'gear','main','left','rod')"),
             new("dcs.gear.rodRight", "", "Right main strut rod", "g(mech,'gear','main','right','rod')"),
             new("dcs.gear.rodNose", "", "Nose strut rod", "g(mech,'gear','nose','rod')"),
-            new("ctrl.flaps", "", "Flaps 0..1", "g(mech,'flaps','value')"),
-            new("ctrl.spoilers", "", "Speed brakes 0..1", "g(mech,'speedbrakes','value')"),
+            new("flaps.position", "", "Flaps 0..1", "g(mech,'flaps','value')"),
+            new("spoilers.position", "", "Speed brakes 0..1", "g(mech,'speedbrakes','value')"),
             new("dcs.refuelingBoom", "", "Refuelling probe 0..1", "g(mech,'refuelingboom','value')"),
             new("dcs.airIntake", "", "Air intake 0..1", "g(mech,'airintake','value')"),
             new("dcs.noseFlap", "", "Nose flap 0..1", "g(mech,'noseflap','value')"),
@@ -250,7 +250,12 @@ public sealed class DcsSource : ILegacySource, IGamePatcher
             "MLWSFailure", "RWSFailure", "ECMFailure", "GearFailure", "MFDFailure", "HUDFailure",
             "HelmetFailure", "FuelTankDamage",
         })
-            t.Add(new($"warning.{char.ToLowerInvariant(lamp[0])}{lamp.Substring(1)}", "",
+            t.Add(new(lamp switch
+                      {
+                          "AutopilotOn" => "ap.on",
+                          "StallSignalization" => "warn.stall",
+                          _ => $"warning.{char.ToLowerInvariant(lamp[0])}{lamp.Substring(1)}",
+                      }, "",
                       $"MCP lamp: {lamp}", $"g(mcp,'{lamp}')", Boolean: true));
 
         return t.ToArray();

@@ -54,6 +54,8 @@ public sealed class DescriptorTables
         public string TypeLabel { get; internal set; } = "";
         public string Location { get; internal set; } = "";
         public bool Primary { get; internal set; }
+        public bool OrientationUnmeasured { get; internal set; }
+        public bool PositionUnmeasured { get; internal set; }
         public int DrivePointCount { get; internal set; }
         /// <summary>Page the identity fields came from; int.MaxValue = none yet.</summary>
         internal int IdentityPage = int.MaxValue;
@@ -124,6 +126,8 @@ public sealed class DescriptorTables
                 obj.TypeLabel = o.TypeLabel ?? "";
                 obj.Location = o.Location ?? "";
                 obj.Primary = o.Primary;
+                obj.OrientationUnmeasured = o.OrientationUnmeasured;
+                obj.PositionUnmeasured = o.PositionUnmeasured;
                 obj.DrivePointCount = o.DrivePoints.Count;
             }
             foreach (var ch in o.Channels)

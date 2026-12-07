@@ -372,6 +372,18 @@ public sealed class ObjectDescriptor : WireStruct
         get => (List<TextValue>?)GetPointer(8);
         set => SetPointer(8, value);
     }
+
+    public bool OrientationUnmeasured
+    {
+        get => GetBool(17);
+        set { SetBool(17, value); }
+    }
+
+    public bool PositionUnmeasured
+    {
+        get => GetBool(18);
+        set { SetBool(18, value); }
+    }
 }
 
 public sealed class NamedPoint : WireStruct

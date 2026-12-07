@@ -141,6 +141,8 @@ public static class DiscoveryPager
             Location = source.Location,
             TypeLabel = source.TypeLabel,
             Primary = source.Primary,
+            OrientationUnmeasured = source.OrientationUnmeasured,
+            PositionUnmeasured = source.PositionUnmeasured,
             NamedPoints = source.NamedPoints,
             DrivePoints = source.DrivePoints,
             Channels = new List<ChannelDescriptor>(),
@@ -164,7 +166,8 @@ public static class DiscoveryPager
 
     static bool IsContinuation(ObjectDescriptor entry) =>
         entry.Type == default && !entry.Primary && entry.TypeLabel.Length == 0 &&
-        entry.Location.Length == 0 && entry.DrivePoints is null && entry.NamedPoints is null;
+        entry.Location.Length == 0 && entry.DrivePoints is null && entry.NamedPoints is null &&
+        !entry.OrientationUnmeasured && !entry.PositionUnmeasured;
 
     static void TrimEmptyLists(DiscoveryFrame page)
     {

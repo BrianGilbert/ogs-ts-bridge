@@ -90,16 +90,16 @@ public sealed class Il2Source : ILegacySource
         _engineCount = session.AddChannel("engine.count", "", "Engines reported");
         for (int i = 0; i < MaxUnits; i++)
         {
-            _rpm[i]      = session.AddChannel(i == 0 ? "engine.rpm" : $"engine[{i}].rpm", "rpm", $"Engine {i + 1} rpm");
-            _manifold[i] = session.AddChannel($"engine[{i}].manifoldPressure", "Pa", $"Engine {i + 1} intake manifold pressure");
-            _state2[i]   = session.AddChannel($"il2.state2[{i}]", "", $"Engine {i + 1} unidentified value (record 2)");
+            _rpm[i]      = session.AddChannel(i == 0 ? "engine.rpm" : $"engine[{i + 1}].rpm", "rpm", $"Engine {i + 1} rpm");
+            _manifold[i] = session.AddChannel(i == 0 ? "engine.manifoldPressure" : $"engine[{i + 1}].manifoldPressure", "Pa", $"Engine {i + 1} intake manifold pressure");
+            _state2[i]   = session.AddChannel($"il2.state2[{i + 1}]", "", $"Engine {i + 1} unidentified value (record 2)");
         }
         _state3     = session.AddChannel("il2.state3", "", "Unidentified value (record 3)");
         _gearCount  = session.AddChannel("gear.count", "", "Landing gears reported");
         for (int i = 0; i < MaxUnits; i++)
         {
-            _gearPos[i]  = session.AddChannel($"gear[{i}].position", "", $"Gear {i + 1} extension 0..1");
-            _gearLoad[i] = session.AddChannel($"gear[{i}].load", "", $"Gear {i + 1} load 0..1 (game units)");
+            _gearPos[i]  = session.AddChannel($"gear[{i + 1}].position", "", $"Gear {i + 1} extension 0..1");
+            _gearLoad[i] = session.AddChannel($"gear[{i + 1}].load", "", $"Gear {i + 1} load 0..1 (game units)");
         }
         _gear       = session.AddChannel("gear.position", "", "Landing gear extension 0..1 (mean)");
         _ias        = session.AddChannel("air.indicatedAirspeed", "m/s", "Indicated airspeed");
@@ -110,8 +110,8 @@ public sealed class Il2Source : ILegacySource
         _buffetFreq = session.AddChannel("haptics.stallBuffet.frequency", "Hz", "Stall buffet frequency");
         _buffetAmp  = session.AddChannel("haptics.stallBuffet.amplitude", "", "Stall buffet amplitude");
         _agl        = session.AddChannel("env.heightFromGround", "m", "Height above ground");
-        _flaps      = session.AddChannel("ctrl.flaps", "", "Flap position 0..1");
-        _airbrake   = session.AddChannel("ctrl.spoilers", "", "Air brake position 0..1");
+        _flaps      = session.AddChannel("flaps.position", "", "Flap position 0..1");
+        _airbrake   = session.AddChannel("spoilers.position", "", "Air brake position 0..1");
     }
 
     public bool AcceptsDatagram(int length) => length >= 11;

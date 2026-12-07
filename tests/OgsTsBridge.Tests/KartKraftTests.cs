@@ -178,7 +178,7 @@ public class KartKraftTests
         AssertEx.ApproxEqual(4f, cap.Channel("lap.number"), 1e-4f);
         AssertEx.ApproxEqual(1200f, cap.Channel("track.length"), 1e-2f);
         AssertEx.ApproxEqual(3f, cap.Channel("kartkraft.wheel.fr.surface"), 1e-4f);   // third wheel: FR
-        AssertEx.ApproxEqual(6f, cap.Channel("kartkraft.wheel.rr.slipAngle"), 1e-4f);
+        AssertEx.ApproxEqual(6f * System.MathF.PI / 180f, cap.Channel("kartkraft.wheel.rr.slipAngle"), 1e-6f);
     }
 
     [Fact]

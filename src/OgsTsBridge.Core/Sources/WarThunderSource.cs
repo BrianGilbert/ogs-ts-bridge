@@ -47,11 +47,12 @@ public sealed class WarThunderSource : IPolledSource
         new("aileron, %", "ctrl.aileron", "", "Aileron −1..1", 0.01),
         new("elevator, %", "ctrl.elevator", "", "Elevator −1..1", 0.01),
         new("rudder, %", "ctrl.rudder", "", "Rudder −1..1", 0.01),
-        new("flaps, %", "ctrl.flaps", "", "Flaps 0..1", 0.01),
+        new("flaps, %", "flaps.position", "", "Flaps 0..1", 0.01),
         new("gear, %", "gear.position", "", "Gear 0 up .. 1 down", 0.01),
-        new("airbrake, %", "ctrl.spoilers", "", "Air brake 0..1", 0.01),
+        new("airbrake, %", "spoilers.position", "", "Air brake 0..1", 0.01),
         new("throttle 1, %", "engine.throttle", "", "Engine 1 throttle 0..1", 0.01),
         new("RPM 1", "engine.rpm", "rpm", "Engine 1 rpm"),
+        new("manifold pressure 1, atm", "engine.manifoldPressure", "Pa", "Engine 1 manifold pressure", 101325),
     };
 
     readonly JsonChannels _state = new("warthunder", StateKnown, ResolveUnitKey);

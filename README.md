@@ -330,7 +330,8 @@ below; a source missing from this list has been verified:
   gravity-free; the player's slot comes from the scoring page
   (`mIsPlayer`); per-wheel steer angle from `mToe`, damper velocity
   derived from the deflection change, `mWear` taken as fraction
-  remaining.
+  remaining; steering shaft torque sent as read for `ffb.steering.torque`
+  (+ = right).
 - `scs` — SDK vehicle space RH X-right/Y-up/Z-back: `(x, y, −z)`;
   heading counter-clockwise (negated), roll taken as counter-clockwise
   looking forward (negated); acceleration gravity-free; the page has no
@@ -389,7 +390,8 @@ below; a source missing from this list has been verified:
   `(−y, z, x)`, rates `(−PitchRate, −YawRate, RollRate)`, yaw negated;
   Lat/Long/VertAccel taken as accelerometer-style; the CarIdx* arrays
   (other cars) are not mapped; variables whose irsdk unit is unknown are
-  published raw.
+  published raw; `SteeringWheelTorque` negated for `ffb.steering.torque`
+  (+ = right).
 - `warthunder` — pose from the instruments (compass heading, artificial
   horizon pitch, horizon roll negated); only the load factor and roll rate
   feed body dynamics; instrument keys are published raw.
@@ -433,8 +435,8 @@ below; a source missing from this list has been verified:
   `ROTATION VELOCITY BODY` / `ROTATION ACCELERATION BODY` X and Z negated
   to match; body axes taken as OGS's (x right, y up, z forward);
   `ACCELERATION BODY` assumed gravity-free (`gravIncluded` to override);
-  control positions (`ctrl.*`), wind vector components and the nose steer
-  angle mapped direct; named points and engine offsets are in the
+  control positions (`ctrl.*`, elevator trim excepted), wind vector
+  components and the nose steer angle mapped direct; named points and engine offsets are in the
   aircraft's datum frame; a menu is detected as `CAMERA STATE` ≥ 11.
 
 Per-axis escape hatches exist for live verification

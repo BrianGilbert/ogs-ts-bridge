@@ -174,7 +174,7 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
         S("sim/flightmodel/misc/slip", 60, "air.turnBall", "", "Turn-and-slip ball, -1..1, + right of centre");
         S("sim/flightmodel/forces/g_nrml", 60, "air.loadFactor", "", "Normal load factor, 1 in level flight");
         S("sim/flightmodel/position/vpath", 30, "air.flightPathAngle", "rad", "Flight path angle", Deg);
-        S("sim/flightmodel/failures/onground_any", 30, "air.onGround", "", "Any gear on the ground", 1, Kind.Boolean);
+        S("sim/flightmodel/failures/onground_any", 30, "vehicle.onGround", "", "Any gear on the ground", 1, Kind.Boolean);
         S("sim/flightmodel/position/mag_psi", 30, "nav.headingMagnetic", "rad", "Magnetic heading", Deg);
         S("sim/flightmodel/position/hpath", 30, "nav.track", "rad", "Ground track", Deg);
         S("sim/flightmodel/position/magnetic_variation", 1, "nav.magneticVariation", "rad", "Magnetic variation", Deg);
@@ -196,9 +196,9 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
         S("sim/cockpit2/controls/aileron_trim", 10, "ctrl.trim.aileron", "", "Aileron trim, -1..1");
         S("sim/cockpit2/controls/rudder_trim", 10, "ctrl.trim.rudder", "", "Rudder trim, -1..1");
         S("sim/cockpit2/controls/flap_handle_request_ratio", 10, "ctrl.flaps", "", "Flap handle, 0..1");
-        S("sim/cockpit2/controls/flap_system_deploy_ratio", 30, "flaps.deployed", "", "Flap deployment, 0..1");
+        S("sim/cockpit2/controls/flap_system_deploy_ratio", 30, "flaps.position", "", "Flap deployment, 0..1");
         _speedbrake = Sub("sim/cockpit2/controls/speedbrake_ratio", 10); // handle; -0.5 = armed
-        S("sim/flightmodel2/controls/speedbrake_ratio", 30, "spoilers.deployed", "", "Speedbrake deployment, 0..1");
+        S("sim/flightmodel2/controls/speedbrake_ratio", 30, "spoilers.position", "", "Speedbrake deployment, 0..1");
         S("sim/cockpit2/controls/left_brake_ratio", 30, "brakes.left", "", "Left brake pedal, 0..1");
         S("sim/cockpit2/controls/right_brake_ratio", 30, "brakes.right", "", "Right brake pedal, 0..1");
         S("sim/cockpit2/controls/gear_handle_down", 5, "gear.handleDown", "", "Gear handle down", 1, Kind.Boolean);

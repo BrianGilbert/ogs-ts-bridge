@@ -440,6 +440,7 @@ public sealed class OgsSession : IDisposable
     {
         _hasPosition = position.HasValue;
         if (position.HasValue) _position = position.Value;
+        if (position.HasValue && !_positionMeasured) PositionMeasured();
         _orientation = orientation;
     }
 
@@ -603,6 +604,15 @@ public sealed class OgsSession : IDisposable
         _sendAllPages = true;
     }
 
+    bool _positionMeasured;
+
+    void PositionMeasured()
+    {
+        _positionMeasured = true;
+        if (_discoveryFrame is not null) _discoveryFrame.Objects![0].PositionUnmeasured = false;
+        IdentityChanged();
+    }
+
     static bool UpdateText(ref byte[]? cache, ReadOnlySpan<byte> utf8, out string text)
     {
         int nul = utf8.IndexOf((byte)0);
@@ -758,6 +768,7 @@ public sealed class OgsSession : IDisposable
                     Type = _objectType,
                     TypeLabel = _typeLabel,
                     Primary = true,
+                    PositionUnmeasured = !_positionMeasured,
                     Location = _location,
                     ReferencePoint = { Name = "origin" },
                     NamedPoints = _namedPoints,

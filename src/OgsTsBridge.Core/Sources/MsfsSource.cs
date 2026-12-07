@@ -182,7 +182,7 @@ public sealed class MsfsSource : ISimConnectSource
         _aileronDefl = V("AILERON AVERAGE DEFLECTION", "radians");
         _elevatorDefl = V("ELEVATOR DEFLECTION", "radians");
         _rudderDefl = V("RUDDER DEFLECTION", "radians");
-        _trimElevator = V("ELEVATOR TRIM POSITION", "radians");
+        _trimElevator = V("ELEVATOR TRIM PCT", "percent over 100");
         _trimAileron = V("AILERON TRIM PCT", "percent over 100");
         _trimRudder = V("RUDDER TRIM PCT", "percent over 100");
         _flapsIndex = V("FLAPS HANDLE INDEX", "number");
@@ -390,7 +390,7 @@ public sealed class MsfsSource : ISimConnectSource
         _chAlphaY = session.AddChannel("air.alphaY", "rad/s2", "Angular acceleration, yaw (+ nose-right)");
         _chAlphaZ = session.AddChannel("air.alphaZ", "rad/s2", "Angular acceleration, roll (+ right-down)");
         _chSpeed = session.AddChannel("vehicle.speed", "m/s");
-        _chOnGround = session.AddBooleanChannel("air.onGround");
+        _chOnGround = session.AddBooleanChannel("vehicle.onGround");
 
         _chWindSpeed = session.AddChannel("wind.trueSpeed", "m/s");
         _chWindDir = session.AddChannel("wind.trueDirection", "rad");
@@ -404,10 +404,10 @@ public sealed class MsfsSource : ISimConnectSource
         _chAileron = session.AddChannel("ctrl.aileron", "", "", -1, 1);
         _chElevator = session.AddChannel("ctrl.elevator", "", "", -1, 1);
         _chRudder = session.AddChannel("ctrl.rudder", "", "", -1, 1);
-        _chAileronDefl = session.AddChannel("ctrl.aileronDeflection", "rad");
-        _chElevatorDefl = session.AddChannel("ctrl.elevatorDeflection", "rad");
-        _chRudderDefl = session.AddChannel("ctrl.rudderDeflection", "rad");
-        _chTrimElevator = session.AddChannel("ctrl.trim.elevator", "rad");
+        _chAileronDefl = session.AddChannel("controlSurface.aileron", "rad");
+        _chElevatorDefl = session.AddChannel("controlSurface.elevator", "rad");
+        _chRudderDefl = session.AddChannel("controlSurface.rudder", "rad");
+        _chTrimElevator = session.AddChannel("ctrl.trim.elevator", "", "", -1, 1);
         _chTrimAileron = session.AddChannel("ctrl.trim.aileron", "", "", -1, 1);
         _chTrimRudder = session.AddChannel("ctrl.trim.rudder", "", "", -1, 1);
         _chFlaps = session.AddChannel("ctrl.flaps", "", "", 0, 1);

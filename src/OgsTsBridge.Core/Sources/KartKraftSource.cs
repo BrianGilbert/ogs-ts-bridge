@@ -33,6 +33,9 @@ public sealed class KartKraftSource : ILegacySource
 
     static readonly string[] WheelNames = { "rl", "fl", "fr", "rr" };
     const int Wheels = 4;
+    const float Deg = MathF.PI / 180f;
+    const float CentimetresToMetres = 0.01f;
+    const float SecondsPerMinute = 60f;
 
     double _sy = 1, _sp = 1, _sr = 1;
     bool _gravIncluded;
@@ -88,7 +91,7 @@ public sealed class KartKraftSource : ILegacySource
         _rpmLimit = session.AddChannel("engine.rpmLimit", "rpm", "Rev limiter, where one applies");
         _throttle = session.AddChannel("engine.throttle", "", "Throttle input 0..1");
         _brake    = session.AddChannel("brake.input", "", "Brake input 0..1");
-        _steer    = session.AddChannel("kartkraft.steer", "deg", "Steering angle");
+        _steer    = session.AddChannel("kartkraft.steer", "rad", "Steering angle");
         _gear     = session.AddChannel("transmission.gear", "", "Current gear (0 neutral, -1 reverse)");
         _gearMax  = session.AddChannel("transmission.gearMax", "", "Highest gear (1 for non-geared karts)");
         _position = session.AddChannel("race.position", "", "Position in the session, 1 = first");
@@ -98,22 +101,22 @@ public sealed class KartKraftSource : ILegacySource
         _lapCount   = session.AddChannel("lap.number", "", "Current lap (0 = before the first lap)");
         _sector     = session.AddChannel("lap.sector", "", "Current sector (1-based, 0 = none)");
         _elapsed    = session.AddChannel("session.timeElapsed", "s", "Session time elapsed");
-        _timeLimit  = session.AddChannel("session.timeLimit", "min", "Session time limit (0 = none)");
+        _timeLimit  = session.AddChannel("session.timeLimit", "s", "Session time limit (0 = none)");
         _lapLimit   = session.AddChannel("session.lapLimit", "", "Session lap limit (0 = none)");
         _trackLength = session.AddChannel("track.length", "m", "Track length");
         _sectors    = session.AddChannel("track.sectors", "", "Sector count");
-        _traction   = session.AddChannel("kartkraft.tractionLoss", "deg", "Traction loss (mean rear slip angle)");
+        _traction   = session.AddChannel("kartkraft.tractionLoss", "rad", "Traction loss (mean rear slip angle)");
         _worldVx = session.AddChannel("kartkraft.worldVelocity.x", "m/s", "World-space velocity X");
         _worldVy = session.AddChannel("kartkraft.worldVelocity.y", "m/s", "World-space velocity Y");
         _worldVz = session.AddChannel("kartkraft.worldVelocity.z", "m/s", "World-space velocity Z (vertical)");
-        _worldPx = session.AddChannel("kartkraft.worldPosition.x", "cm", "World position X");
-        _worldPy = session.AddChannel("kartkraft.worldPosition.y", "cm", "World position Y");
-        _worldPz = session.AddChannel("kartkraft.worldPosition.z", "cm", "World position Z (height)");
+        _worldPx = session.AddChannel("kartkraft.worldPosition.x", "m", "World position X");
+        _worldPy = session.AddChannel("kartkraft.worldPosition.y", "m", "World position Y");
+        _worldPz = session.AddChannel("kartkraft.worldPosition.z", "m", "World position Z (height)");
         for (int i = 0; i < Wheels; i++)
         {
             _wheelSurface[i] = session.AddChannel($"kartkraft.wheel.{WheelNames[i]}.surface", "",
                 "Surface under the wheel (0 none, 1 asphalt, 2 grass, 3 gravel, 4 kerb, 5 sand, 6 tyre, 7 wire fence, 8 concrete, 9 plastic, 10 polished concrete)");
-            _wheelSlip[i] = session.AddChannel($"kartkraft.wheel.{WheelNames[i]}.slipAngle", "deg",
+            _wheelSlip[i] = session.AddChannel($"kartkraft.wheel.{WheelNames[i]}.slipAngle", "rad",
                 "Wheel slip angle, 0 = no slip");
         }
         _track       = session.AddSessionText("track.name", "Track name");
@@ -136,7 +139,6 @@ public sealed class KartKraftSource : ILegacySource
         if (motion.Valid)
         {
             any = true;
-            const float Deg = MathF.PI / 180f;
             session.SetPose(null, OgsMath.EulerToQuaternion(
                 _sy * motion.Float(2) * Deg, _sp * motion.Float(0) * Deg, _sr * motion.Float(1) * Deg));
             // local acceleration (fwd, right, up) -> OGS body frame (right, up, fwd)
@@ -153,20 +155,20 @@ public sealed class KartKraftSource : ILegacySource
                 (float)(_sy * motion.Float(12) * Deg),
                 (float)(_sr * motion.Float(10) * Deg)));
 
-            session.SetChannel(_traction, motion.Float(6));
+            session.SetChannel(_traction, motion.Float(6) * Deg);
             session.SetChannel(_worldVx, motion.Float(14));
             session.SetChannel(_worldVy, motion.Float(15));
             session.SetChannel(_worldVz, motion.Float(16));
-            session.SetChannel(_worldPx, motion.Float(17));
-            session.SetChannel(_worldPy, motion.Float(18));
-            session.SetChannel(_worldPz, motion.Float(19));
+            session.SetChannel(_worldPx, motion.Float(17) * CentimetresToMetres);
+            session.SetChannel(_worldPy, motion.Float(18) * CentimetresToMetres);
+            session.SetChannel(_worldPz, motion.Float(19) * CentimetresToMetres);
 
             var wheels = motion.Vector(13);
             for (int i = 0; i < Wheels && i < wheels.Count; i++)
             {
                 var w = wheels.Table(i);
                 session.SetChannel(_wheelSurface[i], w.Byte(0));
-                session.SetChannel(_wheelSlip[i], w.Float(1));
+                session.SetChannel(_wheelSlip[i], w.Float(1) * Deg);
             }
         }
 
@@ -176,7 +178,7 @@ public sealed class KartKraftSource : ILegacySource
             any = true;
             session.SetChannel(_speed, dash.Float(0));
             session.SetChannel(_rpm, dash.Float(1));
-            session.SetChannel(_steer, dash.Float(2));
+            session.SetChannel(_steer, dash.Float(2) * Deg);
             session.SetChannel(_throttle, dash.Float(3));
             session.SetChannel(_brake, dash.Float(4));
             session.SetChannel(_gear, (sbyte)dash.Byte(5));
@@ -211,7 +213,7 @@ public sealed class KartKraftSource : ILegacySource
         var sc = frame.Table(FrameSessionConfig);
         if (sc.Valid)
         {
-            session.SetChannel(_timeLimit, sc.UInt(1));
+            session.SetChannel(_timeLimit, sc.UInt(1) * SecondsPerMinute);
             session.SetChannel(_lapLimit, sc.UInt(2));
             var name = sc.String(0);
             if (name.Length > 0) session.SetSessionText(_sessionName, name);

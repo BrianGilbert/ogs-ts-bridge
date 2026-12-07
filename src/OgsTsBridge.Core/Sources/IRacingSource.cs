@@ -194,6 +194,8 @@ public sealed class IRacingSource : ILegacySource, ISharedMemoryGather
         ["SteeringWheelAngle"] = ("ctrl.steering.angle", "rad", -1), // irsdk + = counter-clockwise
         ["Lat"] = ("position.lat", "rad", Math.PI / 180), ["Lon"] = ("position.lon", "rad", Math.PI / 180),
         ["Alt"] = ("position.altMsl", "m", 1),
+        ["SteeringWheelTorque"] = ("ffb.steering.torque", "Nm", -1),
+        ["ManifoldPress"] = ("engine.manifoldPressure", "Pa", 1e5),
     };
 
     public void Declare(OgsSession session)
