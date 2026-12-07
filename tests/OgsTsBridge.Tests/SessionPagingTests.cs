@@ -170,6 +170,26 @@ public class SessionPagingTests
         Assert.Equal(everyTick, sends == ticks);
     }
 
+    [Theory]
+    [InlineData("haptics.stallBuffet.amplitude", false, true)]
+    [InlineData("ffb.pitch.gameDriven", true, true)]
+    [InlineData("engine.rpm", false, false)]
+    public void Force_And_Vibration_Send_Zero_Before_Their_First_Value(string name, bool isBoolean, bool sent)
+    {
+        var rig = new Rig(1);
+        var channel = isBoolean ? rig.Session.AddBooleanChannel(name) : rig.Session.AddChannel(name, "");
+        rig.Session.Start(0.0);
+        rig.Session.Tick(0.1);
+        rig.Clear();
+        rig.Session.Tick(0.2);
+
+        var values = SentFrames.TickValues(SentFrames.Tick(rig.Sent)).Where(v => v.Id == channel.Id).ToList();
+        Assert.Equal(sent, values.Count == 1);
+        if (!sent) return;
+        if (isBoolean) Assert.False(values[0].Boolean);
+        else Assert.Equal(0f, values[0].Number);
+    }
+
     [Fact]
     public void Bounded_Refresh_Resends_Every_Value_Within_The_Interval()
     {

@@ -99,7 +99,8 @@ public sealed class OgsSession : IDisposable
     // value differs from the last one sent, when it is marked always-sent,
     // or when the bounded refresh reaches it (every value once per
     // discovery interval, spread across ticks); a channel never set (its
-    // source variable unavailable) is never sent
+    // source variable unavailable) is never sent, except force and
+    // vibration, which send zero until set
     bool _changedOnly;
     readonly bool[] _valueSet = new bool[MaxChannels];
     readonly bool[] _alwaysSend = new bool[MaxChannels];
@@ -214,7 +215,7 @@ public sealed class OgsSession : IDisposable
     {
         LockCheck("AddChannel");
         var h = NewChannel(boolean: false);
-        _alwaysSend[h.Id] = _zeroWhenUnknown[h.Id] = IsForceOrVibration(name);
+        _alwaysSend[h.Id] = _zeroWhenUnknown[h.Id] = _valueSet[h.Id] = IsForceOrVibration(name);
         var descriptor = new Schema.ChannelDescriptor
         {
             Id = (ushort)h.Id,
@@ -236,7 +237,7 @@ public sealed class OgsSession : IDisposable
     {
         LockCheck("AddBooleanChannel");
         var h = NewChannel(boolean: true);
-        _alwaysSend[h.Id] = IsForceOrVibration(name);
+        _alwaysSend[h.Id] = _valueSet[h.Id] = IsForceOrVibration(name);
         _descriptors.Add(new Schema.ChannelDescriptor
         {
             Id = (ushort)h.Id,
