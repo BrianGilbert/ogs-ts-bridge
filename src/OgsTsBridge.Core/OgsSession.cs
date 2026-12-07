@@ -84,6 +84,7 @@ public sealed class OgsSession : IDisposable
     readonly bool[] _boolValue = new bool[MaxChannels];
     readonly bool[] _boolSet = new bool[MaxChannels];    // reset each tick; defaults false
     readonly bool[] _isBool = new bool[MaxChannels];
+    readonly bool[] _zeroWhenUnknown = new bool[MaxChannels];
     int _channelCount;
 
     // session-scoped text channels: carried in discovery `values`, never in
@@ -127,7 +128,6 @@ public sealed class OgsSession : IDisposable
     readonly List<Schema.MotionFrame> _parts = new();              // part 0, then reused later parts
     readonly List<List<Schema.ChannelValue>> _partValues = new();  // each part's value list
     int _partCount = 1, _part0Capacity, _partCapacity;
-    List<Schema.ChannelValue>? _motionValues;
     readonly Schema.ChannelValue?[] _motionById = new Schema.ChannelValue?[MaxChannels];
 
     double _anchor = double.NaN;       // host clock value at Start
@@ -188,7 +188,7 @@ public sealed class OgsSession : IDisposable
     public void DeclareGravity(float gravity)
     {
         LockCheck("DeclareGravity");
-        _gravity = gravity;
+        if (Finite(gravity)) _gravity = gravity;
     }
 
     /// <summary>Motion frames carry only channels whose value changed since
@@ -214,7 +214,7 @@ public sealed class OgsSession : IDisposable
     {
         LockCheck("AddChannel");
         var h = NewChannel(boolean: false);
-        _alwaysSend[h.Id] = IsForceOrVibration(name);
+        _alwaysSend[h.Id] = _zeroWhenUnknown[h.Id] = IsForceOrVibration(name);
         var descriptor = new Schema.ChannelDescriptor
         {
             Id = (ushort)h.Id,
@@ -223,7 +223,7 @@ public sealed class OgsSession : IDisposable
             Description = description,
             Type = Schema.ChannelType.Number,
         };
-        if (!double.IsNaN(min) && !double.IsNaN(max))
+        if (Finite(min) && Finite(max))
         {
             var range = descriptor.InitRange();
             range.Min = min; range.Max = max;
@@ -276,7 +276,8 @@ public sealed class OgsSession : IDisposable
     {
         LockCheck("AddNamedPoint");
         var point = new Schema.NamedPoint { Name = name };
-        point.Position.X = position.X; point.Position.Y = position.Y; point.Position.Z = position.Z;
+        point.Position.X = OrZero(position.X); point.Position.Y = OrZero(position.Y);
+        point.Position.Z = OrZero(position.Z);
         _namedPoints.Add(point);
     }
 
@@ -292,11 +293,11 @@ public sealed class OgsSession : IDisposable
         LockCheck("AddWheel");
         var descriptor = NewPointDescriptor(name, offset);
         var spec = descriptor.InitWheel();
-        spec.Radius = radius; spec.Driven = driven; spec.Steered = steered;
+        spec.Radius = OrZero(radius); spec.Driven = driven; spec.Steered = steered;
         if (suspension)
         {
             var s = spec.InitSuspension();
-            s.Travel.Min = travelMin; s.Travel.Max = travelMax;
+            s.Travel.Min = OrZero(travelMin); s.Travel.Max = OrZero(travelMax);
             s.Stiffness = 65000f; s.Damping = 5000f;
         }
 
@@ -313,7 +314,7 @@ public sealed class OgsSession : IDisposable
         LockCheck("AddPropeller");
         var descriptor = NewPointDescriptor(name, offset);
         var spec = descriptor.InitPropeller();
-        spec.Diameter = diameter; spec.Blades = blades;
+        spec.Diameter = OrZero(diameter); spec.Blades = blades;
 
         var point = new Schema.DrivePoint { Id = descriptor.Id };
         point.InitPropeller();
@@ -342,7 +343,7 @@ public sealed class OgsSession : IDisposable
         {
             Id = (ushort)_pointDescriptors.Count,
             Name = name,
-            Offset = { X = offset.X, Y = offset.Y, Z = offset.Z },
+            Offset = { X = OrZero(offset.X), Y = OrZero(offset.Y), Z = OrZero(offset.Z) },
         };
         _pointDescriptors.Add(descriptor);
         return descriptor;
@@ -351,6 +352,14 @@ public sealed class OgsSession : IDisposable
     static bool IsForceOrVibration(string name) =>
         name.StartsWith("haptics.", StringComparison.Ordinal) ||
         (name.StartsWith("ffb.", StringComparison.Ordinal) && !name.EndsWith(".travel", StringComparison.Ordinal));
+
+    static bool Finite(float v) => float.IsFinite(v);
+    static bool Finite(double v) => double.IsFinite(v);
+    static bool Finite(Vector3 v) => Finite(v.X) && Finite(v.Y) && Finite(v.Z);
+    static bool Finite(Quaternion q) => Finite(q.X) && Finite(q.Y) && Finite(q.Z) && Finite(q.W);
+    static float OrZero(float v) => Finite(v) ? v : 0f;
+
+    bool HasWireValue(int i) => _isBool[i] || Finite((float)_pushed[i]);
 
     OgsChannel NewChannel(bool boolean)
     {
@@ -410,6 +419,7 @@ public sealed class OgsSession : IDisposable
         Array.Clear(_boolSet);
         Array.Clear(_isBool);
         Array.Clear(_alwaysSend);
+        Array.Clear(_zeroWhenUnknown);
         Array.Clear(_everSent);
         Array.Clear(_valueSet);
         Array.Clear(_isSession);
@@ -421,7 +431,6 @@ public sealed class OgsSession : IDisposable
         _discoveryFrame = null;
         _pages = null;
         _motionFrame = null;
-        _motionValues = null;
         _parts.Clear();
         _partValues.Clear();
         _partCount = 1;
@@ -444,10 +453,14 @@ public sealed class OgsSession : IDisposable
 
     public void SetPose(Vector3? position, Quaternion orientation)
     {
-        _hasPosition = position.HasValue;
-        if (position.HasValue) _position = position.Value;
-        if (position.HasValue && !_positionMeasured) PositionMeasured();
-        _orientation = orientation;
+        if (!position.HasValue) _hasPosition = false;
+        else if (Finite(position.Value))
+        {
+            _position = position.Value;
+            _hasPosition = true;
+            if (!_positionMeasured) PositionMeasured();
+        }
+        if (Finite(orientation)) _orientation = orientation;
     }
 
     /// <summary>World-space velocity/acceleration in m/s, m/s² (Kinematics
@@ -455,7 +468,7 @@ public sealed class OgsSession : IDisposable
     /// whichever was set last wins.</summary>
     public void SetKinematics(Vector3 velocity, Vector3 acceleration)
     {
-        _dyn = Dyn.Kinematics;
+        _dyn = Finite(velocity) && Finite(acceleration) ? Dyn.Kinematics : Dyn.None;
         _velocity = velocity; _acceleration = acceleration;
     }
 
@@ -464,7 +477,7 @@ public sealed class OgsSession : IDisposable
     /// union member).</summary>
     public void SetBodyDynamics(Vector3 specificForce, Vector3 angularVelocity)
     {
-        _dyn = Dyn.BodyDynamics;
+        _dyn = Finite(specificForce) && Finite(angularVelocity) ? Dyn.BodyDynamics : Dyn.None;
         _specificForce = specificForce; _angularVelocity = angularVelocity;
     }
 
@@ -474,7 +487,7 @@ public sealed class OgsSession : IDisposable
 
     public void SetChannel(OgsChannel channel, double value)
     {
-        _pushed[channel.Id] = value;
+        _pushed[channel.Id] = _zeroWhenUnknown[channel.Id] && !Finite((float)value) ? 0 : value;
         _valueSet[channel.Id] = true;
     }
 
@@ -487,13 +500,13 @@ public sealed class OgsSession : IDisposable
 
     // Every WheelState measurement is its own optionality union: a setter
     // selects only the values it is given; anything never set stays "not
-    // measured". NaN also leaves (or returns) a field to "not measured".
-    static void Measure(Schema.WheelState.RpmGroup g, float v) { if (float.IsNaN(v)) g.SetNoRpm(); else g.Value = v; }
-    static void Measure(Schema.WheelState.SlipGroup g, float v) { if (float.IsNaN(v)) g.SetNoSlip(); else g.Value = v; }
-    static void Measure(Schema.WheelState.CompressionGroup g, float v) { if (float.IsNaN(v)) g.SetNoCompression(); else g.Value = v; }
-    static void Measure(Schema.WheelState.SteerAngleGroup g, float v) { if (float.IsNaN(v)) g.SetNoSteerAngle(); else g.Value = v; }
-    static void Measure(Schema.WheelState.LoadForceGroup g, float v) { if (float.IsNaN(v)) g.SetNoLoadForce(); else g.Value = v; }
-    static void Measure(Schema.WheelState.DamperVelocityGroup g, float v) { if (float.IsNaN(v)) g.SetNoDamperVelocity(); else g.Value = v; }
+    // measured". A non-finite value also leaves (or returns) a field to "not measured".
+    static void Measure(Schema.WheelState.RpmGroup g, float v) { if (!Finite(v)) g.SetNoRpm(); else g.Value = v; }
+    static void Measure(Schema.WheelState.SlipGroup g, float v) { if (!Finite(v)) g.SetNoSlip(); else g.Value = v; }
+    static void Measure(Schema.WheelState.CompressionGroup g, float v) { if (!Finite(v)) g.SetNoCompression(); else g.Value = v; }
+    static void Measure(Schema.WheelState.SteerAngleGroup g, float v) { if (!Finite(v)) g.SetNoSteerAngle(); else g.Value = v; }
+    static void Measure(Schema.WheelState.LoadForceGroup g, float v) { if (!Finite(v)) g.SetNoLoadForce(); else g.Value = v; }
+    static void Measure(Schema.WheelState.DamperVelocityGroup g, float v) { if (!Finite(v)) g.SetNoDamperVelocity(); else g.Value = v; }
 
     /// <summary>Wheel slip ratio and suspension compression (m), and contact.</summary>
     public void SetWheel(int index, float slip, float compression,
@@ -540,10 +553,15 @@ public sealed class OgsSession : IDisposable
     /// remaining) — reported together (TyreState).</summary>
     public void SetWheelTyre(int index, float pressure, float temperature, float wear)
     {
-        var t = _points[index].InitWheel().InitTyre();
-        t.Pressure = pressure;
-        t.Temperature = temperature;
-        t.Wear = wear;
+        var wheel = _points[index].InitWheel();
+        if (Finite(pressure) && Finite(temperature) && Finite(wear))
+        {
+            var t = wheel.InitTyre();
+            t.Pressure = pressure;
+            t.Temperature = temperature;
+            t.Wear = wear;
+        }
+        else wheel.SetNoTyre();
         _pointDirty[index] = true;
     }
 
@@ -554,9 +572,9 @@ public sealed class OgsSession : IDisposable
     {
         var w = _points[index].InitWheel();
         var t = w.Torque;
-        if (float.IsNaN(torque)) t.SetNoTorque(); else t.Value = torque;
+        if (!Finite(torque)) t.SetNoTorque(); else t.Value = torque;
         var b = w.BrakePressure;
-        if (float.IsNaN(brakePressure)) b.SetNoBrakePressure(); else b.Value = brakePressure;
+        if (!Finite(brakePressure)) b.SetNoBrakePressure(); else b.Value = brakePressure;
         _pointDirty[index] = true;
     }
 
@@ -631,12 +649,14 @@ public sealed class OgsSession : IDisposable
 
     public void SetPropeller(int index, float rpm)
     {
+        if (!Finite(rpm)) return;
         _points[index].InitPropeller().Rpm = rpm;
         _pointDirty[index] = true;
     }
 
     public void SetJet(int index, float throttle)
     {
+        if (!Finite(throttle)) return;
         _points[index].InitJet().Throttle = throttle;
         _pointDirty[index] = true;
     }
@@ -646,6 +666,7 @@ public sealed class OgsSession : IDisposable
     /// next Tick; later ones ride the regular re-send.</summary>
     public void SetEnvironment(float airDensity, float temperature, float pressure)
     {
+        if (!Finite(airDensity) || !Finite(temperature) || !Finite(pressure)) return;
         _airDensity = airDensity; _temperature = temperature; _pressure = pressure;
         // a known atmosphere from here on: mark it before refreshing the pages
         if (!_environmentSet) { _environmentSet = true; _environmentPending = true; }
@@ -812,7 +833,6 @@ public sealed class OgsSession : IDisposable
                 values.Add(cv);
                 _motionById[i] = cv;
             }
-            _motionValues = values;
             _partValues.Add(new List<Schema.ChannelValue>(values.Count));
             _motionFrame = new Schema.MotionFrame
             {
@@ -869,9 +889,10 @@ public sealed class OgsSession : IDisposable
             _pointDirty[i] = false;
         }
 
-        List<Schema.ChannelValue> tickValues = _motionValues!;
-        if (_changedOnly) { WriteChangedValues(nowSeconds); tickValues = _changedValues; }
+        if (_changedOnly) WriteChangedValues(nowSeconds);
         else
+        {
+            _changedValues.Clear();
             for (int i = 0; i < _channelCount; i++)
             {
                 var cv = _motionById[i];
@@ -881,7 +902,10 @@ public sealed class OgsSession : IDisposable
                 else
                     cv.Number = (float)_pushed[i];
                 _boolSet[i] = false; // one-shot: absent booleans read false next tick
+                if (HasWireValue(i)) _changedValues.Add(cv);
             }
+        }
+        var tickValues = _changedValues;
 
         // split the tick's values into parts within the datagram budget
         int n = tickValues.Count;
@@ -973,7 +997,7 @@ public sealed class OgsSession : IDisposable
         Array.Clear(_addedThisTick, 0, _channelCount);
         for (int i = 0; i < _channelCount; i++)
         {
-            if (!_valueSet[i]) continue;
+            if (!_valueSet[i] || !HasWireValue(i)) continue;
             var cv = _motionById[i];
             if (cv is null) continue;
             if (_isBool[i])
@@ -1002,7 +1026,7 @@ public sealed class OgsSession : IDisposable
         {
             int i = _refreshCursor++;
             var cv = _motionById[i];
-            if (!_valueSet[i] || cv is null || _addedThisTick[i]) continue;
+            if (!_valueSet[i] || !HasWireValue(i) || cv is null || _addedThisTick[i]) continue;
             AddValue(i, cv);
             quota--;
         }
@@ -1032,7 +1056,6 @@ public sealed class OgsSession : IDisposable
         _points.Clear();
         _drivePoints.Clear();
         _motionFrame = null;
-        _motionValues = null;
         _parts.Clear();
         _partValues.Clear();
         _discoveryFrame = null;
