@@ -51,6 +51,35 @@ public class XPlaneSourceTests
         Assert.True(src.AcceptsDatagram(5 + 16));
     }
 
+    static byte[] AircraftPath(XPlaneSource src, string path) => Reply(src,
+        Enumerable.Range(0, path.Length + 1)
+            .Select(i => ($"sim/aircraft/view/acf_relative_path[{i}]", i < path.Length ? (float)path[i] : 0f))
+            .ToArray());
+
+    [Fact]
+    public void Vehicle_Id_Is_The_Aircraft_Path_Once_It_Holds_Still()
+    {
+        const string first = "Aircraft/Laminar Research/Cessna 172 SP/Cessna_172SP.acf";
+        const string second = "Aircraft/Laminar Research/Robinson R22 Beta II/R22.acf";
+        var src = new XPlaneSource();
+        var (cap, session) = Start(src);
+        using var _ = session;
+        double t = Now();
+
+        src.Translate(AircraftPath(src, first), session, t);
+        Assert.Equal("", cap.SessionText("vehicle.id"));
+        src.Translate(AircraftPath(src, first), session, t + 2);
+        src.Translate(AircraftPath(src, first), session, t + 3);
+        Assert.Equal(first, cap.SessionText("vehicle.id"));
+
+        src.Translate(AircraftPath(src, second), session, t + 4);
+        src.Translate(AircraftPath(src, second), session, t + 4.5);
+        Assert.Equal(first, cap.SessionText("vehicle.id"));
+        src.Translate(AircraftPath(src, second), session, t + 6);
+        src.Translate(AircraftPath(src, second), session, t + 7);
+        Assert.Equal(second, cap.SessionText("vehicle.id"));
+    }
+
     [Fact]
     public void Translates_Pose_Dynamics_And_Channels()
     {

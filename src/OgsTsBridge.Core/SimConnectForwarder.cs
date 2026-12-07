@@ -29,8 +29,9 @@ namespace OgsTsBridge
 public sealed unsafe class SimConnectForwarder : IForwarder
 {
     const uint DefineFrame = 1, DefineAircraft = 2;
-    const uint RequestFrame = 1, RequestAircraft = 2;
-    const uint EventPause = 1, EventSim = 2;
+    const uint RequestFrame = 1, RequestAircraft = 2, RequestAircraftPath = 3;
+    const uint EventPause = 1, EventSim = 2, EventAircraftLoaded = 3;
+    const string AircraftLoaded = "AircraftLoaded";
     const int WaitMs = 20;              // idle tick cadence while no data arrives
     const double RetrySeconds = 1.0;    // connection attempts while the sim loads
 
@@ -144,6 +145,7 @@ public sealed unsafe class SimConnectForwarder : IForwarder
         _simRunning = true;
         _source.OnSimState(_pauseFlags, _simRunning);
         api.SubscribeToSystemEvent(handle, EventPause, "Pause_EX1");
+        api.SubscribeToSystemEvent(handle, EventAircraftLoaded, AircraftLoaded);
         api.SubscribeToSystemEvent(handle, EventSim, "Sim");
         RegisterFrame(api, handle);
         RegisterAircraft(api, handle);
@@ -253,13 +255,25 @@ public sealed unsafe class SimConnectForwarder : IForwarder
                     _source.OnSimState(_pauseFlags, _simRunning);
                     break;
 
+                case SimConnectNative.RecvEventFilename:
+                    api.RequestSystemState(handle, RequestAircraftPath, AircraftLoaded);
+                    break;
+
+                case SimConnectNative.RecvSystemState:
+                    if (U32(p, SimConnectNative.StateRequestIdOffset) == RequestAircraftPath)
+                        OnAircraftPath(p, size);
+                    break;
+
                 case SimConnectNative.RecvSimObjectData:
                     uint request = U32(p, SimConnectNative.DataRequestIdOffset);
                     int count = (int)U32(p, SimConnectNative.DataDefineCountOffset);
                     if (request == RequestFrame)
                         frame |= OnFrame(p, size, count);
                     else if (request == RequestAircraft)
+                    {
                         OnAircraft(p, size, count);
+                        api.RequestSystemState(handle, RequestAircraftPath, AircraftLoaded);
+                    }
                     break;
             }
         }
@@ -318,6 +332,15 @@ public sealed unsafe class SimConnectForwarder : IForwarder
             offset += (uint)n;
         }
         _source.OnAircraft(values, _session, Now());
+    }
+
+    void OnAircraftPath(byte* p, uint size)
+    {
+        int length = 0;
+        int limit = Math.Min(SimConnectNative.StateTextLength, (int)size - SimConnectNative.StateTextOffset);
+        byte* text = p + SimConnectNative.StateTextOffset;
+        while (length < limit && text[length] != 0) length++;
+        _source.OnAircraftPath(Encoding.UTF8.GetString(text, length), _session);
     }
 
     static uint U32(byte* p, int offset) => Unsafe.ReadUnaligned<uint>(p + offset);

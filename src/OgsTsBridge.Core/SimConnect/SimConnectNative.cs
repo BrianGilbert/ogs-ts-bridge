@@ -34,7 +34,9 @@ public sealed unsafe class SimConnectNative
     public const uint RecvOpen = 2;
     public const uint RecvQuit = 3;
     public const uint RecvEvent = 4;
+    public const uint RecvEventFilename = 6;
     public const uint RecvSimObjectData = 8;
+    public const uint RecvSystemState = 15;
 
     // SIMCONNECT_RECV header: dwSize, dwVersion, dwID
     public const int RecvIdOffset = 8;
@@ -45,6 +47,7 @@ public sealed unsafe class SimConnectNative
     // SIMCONNECT_RECV_SIMOBJECT_DATA: dwRequestID, dwObjectID, dwDefineID,
     // dwFlags, dwentrynumber, dwoutof, dwDefineCount, then the data
     public const int DataRequestIdOffset = 12, DataDefineCountOffset = 36, DataOffset = 40;
+    public const int StateRequestIdOffset = 12, StateTextOffset = 24, StateTextLength = 260;
 
     readonly IntPtr _lib;
     readonly delegate* unmanaged[Stdcall]<IntPtr*, byte*, IntPtr, uint, IntPtr, uint, int> _open;
@@ -53,6 +56,7 @@ public sealed unsafe class SimConnectNative
     readonly delegate* unmanaged[Stdcall]<IntPtr, uint, int> _clearDataDefinition;
     readonly delegate* unmanaged[Stdcall]<IntPtr, uint, uint, uint, uint, uint, uint, uint, uint, int> _requestDataOnSimObject;
     readonly delegate* unmanaged[Stdcall]<IntPtr, uint, byte*, int> _subscribeToSystemEvent;
+    readonly delegate* unmanaged[Stdcall]<IntPtr, uint, byte*, int> _requestSystemState;
     readonly delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, uint*, int> _getNextDispatch;
     readonly delegate* unmanaged[Stdcall]<IntPtr, uint*, int> _getLastSentPacketId;
 
@@ -68,6 +72,7 @@ public sealed unsafe class SimConnectNative
         _clearDataDefinition = (delegate* unmanaged[Stdcall]<IntPtr, uint, int>)Export("SimConnect_ClearDataDefinition");
         _requestDataOnSimObject = (delegate* unmanaged[Stdcall]<IntPtr, uint, uint, uint, uint, uint, uint, uint, uint, int>)Export("SimConnect_RequestDataOnSimObject");
         _subscribeToSystemEvent = (delegate* unmanaged[Stdcall]<IntPtr, uint, byte*, int>)Export("SimConnect_SubscribeToSystemEvent");
+        _requestSystemState = (delegate* unmanaged[Stdcall]<IntPtr, uint, byte*, int>)Export("SimConnect_RequestSystemState");
         _getNextDispatch = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, uint*, int>)Export("SimConnect_GetNextDispatch");
         _getLastSentPacketId = (delegate* unmanaged[Stdcall]<IntPtr, uint*, int>)Export("SimConnect_GetLastSentPacketID");
     }
@@ -111,6 +116,12 @@ public sealed unsafe class SimConnectNative
     {
         var n = Ansi(name);
         fixed (byte* p = n) return _subscribeToSystemEvent(handle, eventId, p);
+    }
+
+    public int RequestSystemState(IntPtr handle, uint requestId, string state)
+    {
+        var n = Ansi(state);
+        fixed (byte* p = n) return _requestSystemState(handle, requestId, p);
     }
 
     /// <summary>Next queued message, or false when the queue is empty.</summary>

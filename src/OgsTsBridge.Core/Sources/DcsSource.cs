@@ -50,7 +50,7 @@ public sealed class DcsSource : ILegacySource, IGamePatcher
 
     readonly OgsChannel[] _channels = new OgsChannel[Fields.Length];
     readonly double[] _core = new double[CoreCount];
-    OgsChannel _pilot, _aircraft, _coalition;
+    OgsChannel _pilot, _aircraft, _vehicleId, _coalition;
     double _sy = 1, _sp = 1, _sr = 1;
 
     public string Id => "dcs";
@@ -97,6 +97,7 @@ public sealed class DcsSource : ILegacySource, IGamePatcher
         }
         _pilot     = session.AddSessionText("driver.name", "Pilot name");
         _aircraft  = session.AddSessionText("vehicle.name", "Aircraft type");
+        _vehicleId = session.AddSessionText("vehicle.id", "DCS unit type name");
         _coalition = session.AddSessionText("dcs.coalition", "Coalition");
     }
 
@@ -144,6 +145,7 @@ public sealed class DcsSource : ILegacySource, IGamePatcher
         if (NextField(ref rest, out var aircraft))
         {
             session.SetSessionText(_aircraft, aircraft);
+            session.SetSessionText(_vehicleId, aircraft);
             session.SetTypeLabel(aircraft);
         }
         if (NextField(ref rest, out var coalition)) session.SetSessionText(_coalition, coalition);

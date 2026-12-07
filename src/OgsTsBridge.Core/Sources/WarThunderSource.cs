@@ -153,6 +153,7 @@ public sealed class WarThunderSource : IPolledSource
         session.DeclareObject("vehicle", Ogs.Telemetry.Schema.ObjectType.Aircraft, "War Thunder vehicle");
         session.DeclareGravity(Gravity);
         session.SendChangedChannelsOnly();
+        _vehicleId = session.AddSessionText("vehicle.id", "Vehicle type from the indicators page");
         _state.Declare(session);
         _ind.Declare(session);
     }
@@ -175,7 +176,7 @@ public sealed class WarThunderSource : IPolledSource
             _state.Read(state, session);
             _ind.Read(ind, session);
         }
-        TypeLabel(ind, session);
+        Identify(ind, session);
         if (_state[_valid] < 0.5 || double.IsNaN(_ind[_compass])) return;
 
         double pitch = double.IsNaN(_ind[_pitch]) ? 0 : _ind[_pitch];
@@ -188,8 +189,10 @@ public sealed class WarThunderSource : IPolledSource
         session.Tick(now);
     }
 
-    /// <summary>The indicators' "type" string (the vehicle) as type label.</summary>
-    static void TypeLabel(ReadOnlySpan<byte> ind, OgsSession session)
+    OgsChannel _vehicleId;
+
+    /// <summary>The indicators' "type" string (the vehicle) as type label and id.</summary>
+    void Identify(ReadOnlySpan<byte> ind, OgsSession session)
     {
         int at = ind.IndexOf("\"type\""u8);
         if (at < 0) return;
@@ -198,7 +201,9 @@ public sealed class WarThunderSource : IPolledSource
         if (open < 0) return;
         rest = rest[(open + 1)..];
         int close = rest.IndexOf((byte)'"');
-        if (close > 0) session.SetTypeLabel(rest[..close]);
+        if (close <= 0) return;
+        session.SetTypeLabel(rest[..close]);
+        session.SetSessionText(_vehicleId, rest[..close]);
     }
 }
 }

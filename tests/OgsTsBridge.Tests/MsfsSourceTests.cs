@@ -40,6 +40,12 @@ public class MsfsSourceTests
             throw new ArgumentException($"no frame variable {simVar}");
         }
 
+        public string VehicleId()
+        {
+            var id = Id("vehicle.id");
+            return SentFrames.SessionValues(Sent).Last(v => v.Id == id).Text;
+        }
+
         public void Send()
         {
             Clock += 1.0 / 60;
@@ -111,6 +117,23 @@ public class MsfsSourceTests
         rig.Set("AMBIENT TEMPERATURE", 8);
         rig.Set("AMBIENT PRESSURE", 900);
         return rig;
+    }
+
+    [Theory]
+    [InlineData(@"SimObjects\Airplanes\asobo_c172sp_g1000\presets\asobo\c172sp_passengers\config\aircraft.cfg", "asobo_c172sp_g1000")]
+    [InlineData(@"C:\Packages\Official\SimObjects\Airplanes\Asobo_C172sp_G1000\aircraft.cfg", "Asobo_C172sp_G1000")]
+    [InlineData("SimObjects/Rotorcraft/pack_r44/aircraft.cfg", "pack_r44")]
+    [InlineData(@"Flights\custom.flt", "")]
+    public void Vehicle_Id_Is_The_Folder_Under_SimObjects(string path, string expected)
+    {
+        var rig = new Rig();
+        rig.Source.OnAircraftPath(path, rig.Session);
+        rig.Send();
+        rig.Aircraft("Another livery", 1, 0);
+        rig.Send();
+        rig.Clock += 2;
+        rig.Send();
+        Assert.Equal(expected, rig.VehicleId());
     }
 
     [Fact]

@@ -46,7 +46,7 @@ public sealed class MsfsSource : ISimConnectSource
     readonly int _lat, _lon, _alt, _pitch, _bank, _heading;
     readonly int _ax, _ay, _az, _rx, _ry, _rz, _rax, _ray, _raz;
     readonly int _density, _temperature, _pressure;
-    readonly int _agl, _ias, _tas, _mach, _vs, _alpha, _beta, _groundSpeed, _onGround;
+    readonly int _agl, _ias, _tas, _mach, _vs, _alpha, _beta, _groundSpeed, _onGround, _dynamicPressure;
     readonly int _windSpeed, _windDir, _windX, _windY, _windZ, _visibility, _precip, _inCloud;
     readonly int _aileron, _elevator, _rudder, _aileronDefl, _elevatorDefl, _rudderDefl;
     readonly int _trimElevator, _trimAileron, _trimRudder, _flapsIndex, _flapsPositions, _spoilers;
@@ -85,7 +85,7 @@ public sealed class MsfsSource : ISimConnectSource
     string? _libraryPath;
 
     // current aircraft (declaration inputs)
-    string _aircraftTitle = "";
+    string _aircraftTitle = "", _vehicleId = "";
     int _engines, _engineKind = -1;
     Vector3? _eyepointPos;
     readonly Vector3?[] _enginePos = new Vector3?[MaxEngines];
@@ -93,7 +93,7 @@ public sealed class MsfsSource : ISimConnectSource
     // declared handles
     OgsChannel _chLat, _chLon, _chAltMsl, _chAgl;
     OgsChannel _chIas, _chTas, _chMach, _chVs, _chAoa, _chBeta, _chSpeed, _chOnGround;
-    OgsChannel _chAlphaX, _chAlphaY, _chAlphaZ;
+    OgsChannel _chAlphaX, _chAlphaY, _chAlphaZ, _chVehicleId, _chDynamicPressure;
     OgsChannel _chWindSpeed, _chWindDir, _chWindX, _chWindY, _chWindZ, _chVisibility, _chPrecip, _chInCloud;
     OgsChannel _chAileron, _chElevator, _chRudder, _chAileronDefl, _chElevatorDefl, _chRudderDefl;
     OgsChannel _chTrimElevator, _chTrimAileron, _chTrimRudder, _chFlaps, _chSpoilers;
@@ -166,6 +166,7 @@ public sealed class MsfsSource : ISimConnectSource
         _beta = V("INCIDENCE BETA", "radians");
         _groundSpeed = V("GROUND VELOCITY", "meters per second");
         _onGround = V("SIM ON GROUND", "bool");
+        _dynamicPressure = V("DYNAMIC PRESSURE", "pascals");
 
         _windSpeed = V("AMBIENT WIND VELOCITY", "meters per second");
         _windDir = V("AMBIENT WIND DIRECTION", "radians");
@@ -375,6 +376,7 @@ public sealed class MsfsSource : ISimConnectSource
         _chFrameRate = session.AddChannel("perf.frameRate", "Hz");
         _chSimRate = session.AddChannel("session.simRate", "", "Simulation time per real time, 1 = real time");
 
+        _chVehicleId = session.AddSessionText("vehicle.id", "Aircraft package folder");
         _chLat = session.AddChannel("position.lat", "rad");
         _chLon = session.AddChannel("position.lon", "rad");
         _chAltMsl = session.AddChannel("position.altMsl", "m");
@@ -383,6 +385,7 @@ public sealed class MsfsSource : ISimConnectSource
         _chIas = session.AddChannel("air.indicatedAirspeed", "m/s");
         _chTas = session.AddChannel("air.trueAirspeed", "m/s");
         _chMach = session.AddChannel("air.mach", "");
+        _chDynamicPressure = session.AddChannel("air.dynamicPressure", "Pa");
         _chVs = session.AddChannel("air.verticalSpeed", "m/s");
         _chAoa = session.AddChannel("air.aoa", "rad");
         _chBeta = session.AddChannel("air.beta", "rad", "Sideslip angle");
@@ -532,6 +535,15 @@ public sealed class MsfsSource : ISimConnectSource
         _hasPrevious = false;
     }
 
+    public void OnAircraftPath(string path, OgsSession session)
+    {
+        var parts = path.Split('\\', '/');
+        int root = Array.FindIndex(parts, p => p.Equals("SimObjects", StringComparison.OrdinalIgnoreCase));
+        if (root < 0 || root + 2 >= parts.Length) return;
+        _vehicleId = parts[root + 2];
+        session.SetSessionText(_chVehicleId, _vehicleId);
+    }
+
     static int Count(double v) => double.IsNaN(v) ? 0 : (int)v;
 
     static bool Same(Vector3? a, Vector3? b) =>
@@ -626,6 +638,8 @@ public sealed class MsfsSource : ISimConnectSource
         Num(session, _chIas, v[_ias]);
         Num(session, _chTas, v[_tas]);
         Num(session, _chMach, v[_mach]);
+        Num(session, _chDynamicPressure, v[_dynamicPressure]);
+        session.SetSessionText(_chVehicleId, _vehicleId);
         Num(session, _chVs, v[_vs]);
         Num(session, _chAoa, v[_alpha]);
         Num(session, _chBeta, v[_beta]);

@@ -45,6 +45,7 @@ public class WarThunderSourceTests
         AssertEx.ApproxEqual(2f, cap.Channel(m, "warthunder.compressor_stage_1"), 1e-6f);  // raw
         AssertEx.ApproxEqual(2650f, cap.Channel(m, "warthunder.ind.rpm"), 1e-3f);
         Assert.Equal("spitfire_mk9", cap.Discovery().Objects[0].TypeLabel);
+        Assert.Equal("spitfire_mk9", cap.SessionText("vehicle.id"));
 
         int motions = cap.Motions;
         src.Translate(Encoding.UTF8.GetBytes("{\"valid\": false}\0{\"valid\": false}"), session, Now() + 1);

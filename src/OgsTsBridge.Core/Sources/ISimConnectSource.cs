@@ -58,6 +58,10 @@ public interface ISimConnectSource : ILegacySource
     /// May redeclare the session. Forwarder thread.</summary>
     void OnAircraft(SimVarValues aircraft, OgsSession session, double now);
 
+    /// <summary>The loaded aircraft's file, as the AircraftLoaded system
+    /// state reports it. Forwarder thread.</summary>
+    void OnAircraftPath(string path, OgsSession session);
+
     /// <summary>Sim state from system events: the Pause_EX1 flags (0 =
     /// running) and the Sim event (false = no flight running).</summary>
     void OnSimState(uint pauseFlags, bool simRunning);

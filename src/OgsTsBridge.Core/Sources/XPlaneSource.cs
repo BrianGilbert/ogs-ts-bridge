@@ -127,7 +127,16 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
     ulong _layout;
     bool[] _isConfig = Array.Empty<bool>();
     readonly int _leftBrake, _rightBrake, _speedbrake;
-    OgsChannel _spoilers, _spoilersArmed;
+    OgsChannel _spoilers, _spoilersArmed, _chVehicleId;
+
+    const int AircraftPathLength = 256;
+    const int AircraftPathHz = 1;
+    const double AircraftPathSettleSeconds = 1.5;
+    readonly int _aircraftPath;
+    readonly byte[] _pathBytes = new byte[AircraftPathLength];
+    ulong _pathHash, _readPathHash;
+    double _pathSince;
+    string _vehicleId = "";
 
     double _sy = 1, _sp = 1, _sr = 1;
     float _axial = 1, _side = 1;
@@ -165,6 +174,7 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
         S("sim/flightmodel/position/indicated_airspeed", 60, "air.indicatedAirspeed", "m/s", "Indicated airspeed", Kt);
         S("sim/flightmodel/position/true_airspeed", 60, "air.trueAirspeed", "m/s", "True airspeed");
         S("sim/flightmodel/misc/machno", 30, "air.mach", "", "Mach number");
+        S("sim/flightmodel/misc/Qstatic", 60, "air.dynamicPressure", "Pa", "Dynamic pressure");
         S("sim/flightmodel/position/vh_ind", 60, "air.verticalSpeed", "m/s", "Vertical speed");
         S("sim/flightmodel/position/alpha", 60, "air.aoa", "rad", "Angle of attack", Deg);
         S("sim/flightmodel/position/beta", 60, "air.beta", "rad", "Sideslip", Deg);
@@ -305,6 +315,9 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
 
         _leftBrake = IndexOf("sim/cockpit2/controls/left_brake_ratio");
         _rightBrake = IndexOf("sim/cockpit2/controls/right_brake_ratio");
+        _aircraftPath = _subs.Count;
+        for (int i = 0; i < AircraftPathLength; i++)
+            Sub($"sim/aircraft/view/acf_relative_path[{i}]", AircraftPathHz);
         _v = new float[_subs.Count];
         _seen = new bool[_subs.Count];
         _isConfig = new bool[_subs.Count];
@@ -435,6 +448,8 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
         _spoilers = session.AddChannel("ctrl.spoilers", "", "Speedbrake handle, 0..1");
         _spoilersArmed = session.AddBooleanChannel("ctrl.spoilersArmed", "Speedbrake armed");
 
+        _chVehicleId = session.AddSessionText("vehicle.id", "Aircraft file, relative to the X-Plane folder");
+
         _scalarChannels.Clear();
         foreach (var s in _scalars)
             _scalarChannels.Add(s.Kind == Kind.Boolean
@@ -477,6 +492,31 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
         return h | 1; // never 0 once complete
     }
 
+    void ReadVehicleId(double now)
+    {
+        int length = 0;
+        ulong hash = 14695981039346656037UL;
+        for (; length < AircraftPathLength; length++)
+        {
+            if (!_seen[_aircraftPath + length]) return;
+            byte c = (byte)(int)_v[_aircraftPath + length];
+            if (c == 0) break;
+            _pathBytes[length] = c;
+            hash = (hash ^ c) * 1099511628211UL;
+        }
+        if (length == 0 || length == AircraftPathLength) return;
+        if (hash != _pathHash)
+        {
+            _pathHash = hash;
+            _pathSince = now;
+            return;
+        }
+        if (hash == _readPathHash || now - _pathSince < AircraftPathSettleSeconds) return;
+        _readPathHash = hash;
+        var path = Encoding.UTF8.GetString(_pathBytes, 0, length);
+        if (path.EndsWith(".acf", StringComparison.OrdinalIgnoreCase)) _vehicleId = path;
+    }
+
     // ---- translation ----
 
     public bool AcceptsDatagram(int length) => length >= 5 + 8 && (length - 5) % 8 == 0;
@@ -505,6 +545,9 @@ public sealed class XPlaneSource : ILegacySource, IUdpRequests
             Declare(session);
             session.CommitRedeclare(now);
         }
+
+        ReadVehicleId(now);
+        session.SetSessionText(_chVehicleId, _vehicleId);
 
         var position = new Vector3(_v[_x], _v[_y], -_v[_z]);
         session.SetPose(position, OgsMath.EulerToQuaternion(

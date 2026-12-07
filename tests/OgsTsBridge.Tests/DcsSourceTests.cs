@@ -59,6 +59,7 @@ public class DcsSourceTests
         src.Translate(Encoding.ASCII.GetBytes(line), session, Now() + 1.0);
         Assert.Equal("F-16C_50", cap.Discovery().Objects[0].TypeLabel);
         Assert.Equal("Test Pilot", cap.SessionText("driver.name"));
+        Assert.Equal("F-16C_50", cap.SessionText("vehicle.id"));
 
         int before = cap.Motions;
         src.Translate(Encoding.ASCII.GetBytes("OGS2;1;2;3\n"), session, Now() + 2.0);   // short core
